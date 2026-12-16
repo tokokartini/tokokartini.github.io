@@ -504,3 +504,20 @@ button.hapus:active:not(:disabled) { background: var(--error-bg); }
 /* Dua tombol berdampingan di baris akun; menyempit sendiri di layar HP. */
 .akun-aksi { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .akun-aksi .secondary { padding: 7px 11px; font-size: 0.82rem; }
+
+/* ── Barang baru Olsera (admin) ──────────────────────────────────────────── */
+.bb-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 11px 0; margin: 0;
+  border-bottom: 1px solid var(--border);
+  font-size: inherit; font-weight: 400; color: var(--text);
+  cursor: pointer;
+}
+.bb-item input[type="checkbox"] {
+  width: 22px; height: 22px; padding: 0; margin: 2px 0 0; flex: none;
+  accent-color: var(--green);
+}
+.bb-isi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bb-nama { font-weight: 600; font-size: 0.92rem; }
+.bb-warn { color: var(--orange); font-size: 0.8rem; }
+.bb-unduh { display: grid; gap: 8px; }

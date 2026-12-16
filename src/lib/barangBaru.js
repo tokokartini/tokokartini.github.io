@@ -1,0 +1,126 @@
+// Barang baru untuk Olsera: baris Master Pricelist New yang kolom SKU -G (AC) masih kosong.
+//
+// Port dari Kerja\Olsera\_script\buat_impor_olsera.mjs (alat .bat di laptop). Bedanya
+// cuma sumber "SKU yang pernah dipakai": .bat membaca sku_terpakai.txt di laptop, web
+// membaca tabel `products` Supabase (termasuk yang sudah nonaktif), jadi nomor milik
+// baris yang sudah dihapus dari Master tetap tidak dipakai ulang. Fungsi di sini murni
+// (tanpa jaringan) supaya bisa diuji.
+import { bentuk, HEADER_PRODUK, HEADER_RESEP } from './olseraFormat'
+
+// Nama barang yang SENGAJA tidak dibuatkan impor walau SKU-nya kosong.
+// KEMBARAN: Kerja\Olsera\_script\lewati.txt (keputusan Sopian 12 Nov 2026).
+export const LEWATI = [
+  'Gula Putih Rose Brand',
+  'Keju Diamond Cheddar Gold 2kg',
+  'Maestro Premium Mayo Pouch 1Kg',
+]
+
+const s = (v) => (v === undefined || v === null ? '' : String(v).trim())
+const POLA_SKU = /^([A-Z]{3})-(\d{4})-/
+
+// Kolom SKU dicari dari judul "SKU Grosir" di baris 2 (Des 2026 bergeser AC:AF -> AB:AE),
+// lalu baris dinormalkan supaya SKU di indeks 28..31 -- olseraFormat.js memakai indeks itu.
+export function kolomSku(rows) {
+  const i = (rows[1] || []).findIndex((v) => s(v).toLowerCase() === 'sku grosir')
+  if (i < 20) throw new Error('Judul "SKU Grosir" tidak ketemu di baris 2 Master — susunan kolom berubah?')
+  return i
+}
+function normalkan(rows) {
+  const k = kolomSku(rows)
+  return rows.map((r) => {
+    const x = [...(r || [])].slice(0, 28)
+    while (x.length < 28) x.push('')
+    for (let j = 0; j < 4; j++) x.push((r || [])[k + j] ?? '')
+    return x
+  })
+}
+
+// rows = isi 'Master Pricelist New'!A1:AL (UNFORMATTED_VALUE), baris 1-2 judul.
+// skuLain = SKU dari tempat lain yang nomornya tidak boleh dipakai ulang.
+export function cariBarangBaru(rowsMentah, skuLain = [], lewati = LEWATI) {
+  const rows = normalkan(rowsMentah)
+  const lewatiSet = new Set(lewati.map((x) => x.trim().toLowerCase()))
+
+  // prefix SKU per kategori (mayoritas) + nomor terbesar per prefix
+  const prefixKategori = new Map()
+  const maxNo = new Map()
+  const catat = (sku) => {
+    const m = POLA_SKU.exec(s(sku))
+    if (m) maxNo.set(m[1], Math.max(maxNo.get(m[1]) || 0, Number(m[2])))
+  }
+  rows.forEach((r, i) => {
+    if (i < 2) return
+    const m = /^([A-Z]{3})-\d{4}-G$/.exec(s(r[28]))
+    if (m && s(r[0])) {
+      const k = s(r[0]).toLowerCase()
+      if (!prefixKategori.has(k)) prefixKategori.set(k, new Map())
+      const c = prefixKategori.get(k)
+      c.set(m[1], (c.get(m[1]) || 0) + 1)
+    }
+    for (const x of r.slice(28, 32)) catat(x)
+  })
+  skuLain.forEach(catat)
+  const prefixDari = (kat) => {
+    const c = prefixKategori.get(kat.toLowerCase())
+    return c ? [...c].sort((a, b) => b[1] - a[1])[0][0] : null
+  }
+
+  const siap = []
+  const gagal = []
+  const dilewati = []
+  rows.forEach((raw, i) => {
+    if (i < 2) return
+    if (!s(raw[3]) || s(raw[0]).startsWith('===') || s(raw[28])) return
+    const baris = i + 1
+    const nama = s(raw[3])
+    if (lewatiSet.has(nama.toLowerCase())) { dilewati.push({ baris, nama }); return }
+
+    const r = [...raw]
+    while (r.length < 32) r.push('')
+    const kat = s(r[0])
+    const pre = kat && prefixDari(kat)
+    if (!pre) {
+      gagal.push({ baris, nama, alasan: `kategori "${kat}" belum punya kode SKU — isi SKU-nya sekali secara manual (mis. ABC-0001-G)` })
+      return
+    }
+    const no = String((maxNo.get(pre) || 0) + 1).padStart(4, '0')
+    const dasar = `${pre}-${no}`
+    r[28] = `${dasar}-G`
+    const h = bentuk(r)
+    if (h.error) { gagal.push({ baris, nama, alasan: h.error }); return }
+    maxNo.set(pre, Number(no))
+    siap.push({ baris, nama, kategori: kat, sku: ['G', '1', '2', '3'].map((x) => `${dasar}-${x}`), h })
+  })
+  return { siap, gagal, dilewati }
+}
+
+// Ringkasan varian untuk layar: [{ nama, harga, sku }]
+export function ringkasVarian(h) {
+  return h.varian.map((r) => ({ nama: r[5], harga: Number(r[17]), sku: r[12] }))
+}
+
+// Tabel file impor: per barang STOK dulu, baru varian (urutan yang diminta Sopian).
+export function tabelImpor(barang) {
+  const produk = [HEADER_PRODUK]
+  const resep = [HEADER_RESEP]
+  for (const x of barang) {
+    produk.push(x.h.stok, ...x.h.varian)
+    resep.push(...x.h.resep)
+  }
+  return { produk, resep }
+}
+
+// CSV bahan resep: UTF-8 BOM + CRLF + koma -- importer resep Olsera cuma terima CSV.
+export function csvResep(resep) {
+  const q = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  return '﻿' + resep.map((r) => r.map((v) => q(String(v))).join(',')).join('\r\n') + '\r\n'
+}
+
+export function namaBerkas(barang, tgl) {
+  const bersih = (x) => x.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60)
+  const label = barang.length === 1 ? bersih(barang[0].nama) : `${barang.length} barang`
+  return {
+    produk: `Produk ${label} ${tgl}.xlsx`,
+    resep: `Bahan Resep ${label} ${tgl}.csv`,
+  }
+}

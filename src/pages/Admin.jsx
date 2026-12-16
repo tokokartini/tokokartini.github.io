@@ -4,6 +4,7 @@ import {
   rackProgress, staffActivity, latestEntries, mutasiRingkas, latestMoves,
 } from '../lib/adminStats'
 import { parsePenjualan } from '../lib/parsePenjualan'
+import BarangBaruOlsera from '../components/BarangBaruOlsera'
 
 const jam = (iso) =>
   iso
@@ -422,6 +423,8 @@ export default function Admin() {
           {syncBusy ? 'Menarik data…' : '🔄 Sync produk'}
         </button>
       </div>
+
+      <BarangBaruOlsera />
 
       <div className="card">
         <p className="section-title">Penjualan</p>

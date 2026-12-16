@@ -11,8 +11,9 @@ import sys
 import time
 from pathlib import Path
 
-# (kolom SKU, kolom satuan, kolom isi) — isi None = grosir (isi 1)
-UNIT_SLOTS = [(28, 6, None), (29, 8, 7), (30, 10, 9), (31, 12, 11)]
+# (geser dari kolom 'SKU Grosir', kolom satuan, kolom isi) — isi None = grosir (isi 1).
+# Kolom SKU dicari dari judulnya di baris 2 (Des 2026 bergeser AC:AF -> AB:AE).
+UNIT_SLOTS = [(0, 6, None), (1, 8, 7), (2, 10, 9), (3, 12, 11)]
 
 SHEET_ID = "1BL34AALlM8tmJn7_z2L_RgTZVGEb4JsUVsnFVDzMyVM"
 TAB = "Master Pricelist New"
@@ -46,14 +47,18 @@ def parse_isi(raw):
 def parse_rows(vals):
     products, skipped, dupes = [], 0, 0
     seen = set()
+    judul = [str(v).strip().lower() for v in (vals[1] if len(vals) > 1 else [])]
+    if "sku grosir" not in judul or judul.index("sku grosir") < 20:
+        raise SystemExit('Judul "SKU Grosir" tidak ketemu di baris 2 Master Pricelist')
+    sku_col = judul.index("sku grosir")
     for raw in vals[2:]:
-        row = list(raw) + [""] * (32 - len(raw))
+        row = list(raw) + [""] * (sku_col + 4 - len(raw))
         name = row[3].strip()
         if not name or row[0].strip().startswith("==="):
             continue
         units = []
         for order, (sku_i, sat_i, isi_i) in enumerate(UNIT_SLOTS):
-            sku = row[sku_i].strip()
+            sku = row[sku_col + sku_i].strip()
             if not sku:
                 continue
             satuan = row[sat_i].strip()

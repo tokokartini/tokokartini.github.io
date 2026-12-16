@@ -2,8 +2,10 @@
 // KEMBARAN: supabase/functions/sync-produk/index.ts memuat salinan persis logika
 // ini (Edge Function tidak bisa mengimpor dari src/). Ubah keduanya bersamaan.
 
-// (kolom SKU, kolom satuan, kolom isi) — isi null = grosir (isi 1)
-const UNIT_SLOTS = [[28, 6, null], [29, 8, 7], [30, 10, 9], [31, 12, 11]]
+// (geser dari kolom 'SKU Grosir', kolom satuan, kolom isi) — isi null = grosir (isi 1).
+// Kolom SKU dicari dari judulnya di baris 2, bukan dipatok: Des 2026 satu kolom profit
+// dihapus dan SKU bergeser AC:AF -> AB:AE, sync lama diam-diam membaca SKU -1 sebagai grosir.
+const UNIT_SLOTS = [[0, 6, null], [1, 8, 7], [2, 10, 9], [3, 12, 11]]
 
 export function parseIsi(raw) {
   const s = String(raw ?? '').trim()
@@ -22,6 +24,8 @@ export function parseMaster(rows) {
   const seen = new Set()
   let skipped = 0
   let dupes = 0
+  const skuCol = (rows[1] ?? []).findIndex((v) => String(v ?? '').trim().toLowerCase() === 'sku grosir')
+  if (skuCol < 20) throw new Error('Judul "SKU Grosir" tidak ketemu di baris 2 Master Pricelist — susunan kolom berubah?')
   for (const raw of rows.slice(2)) {
     const row = [...raw]
     // Mirrors scripts/sync_products.py:34 (`row = list(raw) + [""] * (32 - len(raw))`),
@@ -29,12 +33,12 @@ export function parseMaster(rows) {
     // In JS every field read below goes through `row[i] ?? ''`, so an out-of-bounds
     // read already returns '' and this loop is defensive-only (dead for behavior)
     // here. Keep it anyway so this stays a faithful mirror of the Python authority.
-    while (row.length < 32) row.push('')
+    while (row.length < skuCol + 4) row.push('')
     const name = String(row[3] ?? '').trim()
     if (!name || String(row[0] ?? '').trim().startsWith('===')) continue
     const units = []
     UNIT_SLOTS.forEach(([skuI, satI, isiI], order) => {
-      const sku = String(row[skuI] ?? '').trim()
+      const sku = String(row[skuCol + skuI] ?? '').trim()
       if (!sku) return
       const satuan = String(row[satI] ?? '').trim()
       if (!satuan) { skipped++; return }

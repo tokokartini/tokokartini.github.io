@@ -13,7 +13,27 @@ function baris({ kategori = 'Bahan', merek = 'X', nama = 'Produk', slots = [] })
   })
   return r
 }
-const sheet = (...rows) => [kosong(), kosong(), ...rows]
+const judul = (kolSku = 28) => {
+  const r = kosong()
+  r[kolSku] = 'SKU Grosir'
+  return r
+}
+const sheet = (...rows) => [kosong(), judul(), ...rows]
+
+describe('parseMaster: kolom SKU dari judul "SKU Grosir"', () => {
+  it('ikut bergeser kalau satu kolom di depannya dihapus (AC -> AB)', () => {
+    const r = kosong()
+    r[0] = 'Plastik'; r[3] = 'Plastik Vacum'; r[6] = 'Kg (4 Pack)'; r[11] = '4'; r[12] = 'Pack'
+    r[27] = 'PLK-0117-G'; r[28] = 'PLK-0117-1'; r[29] = 'PLK-0117-2'; r[30] = 'PLK-0117-3'
+    const { products } = parseMaster([kosong(), judul(27), r])
+    // cuma slot grosir yang satuannya terisi; -1/-2 dilewati (satuan I/K kosong).
+    // HJ3 (-3) memakai satuan M = Pack, mult = isi terbesar / isi Pack = 1.
+    expect(products.map((p) => [p.sku, p.variant])).toEqual([['PLK-0117-G', 'Kg (4 Pack)'], ['PLK-0117-3', 'Pack']])
+  })
+  it('judul tidak ketemu = gagal keras, bukan diam-diam salah baca', () => {
+    expect(() => parseMaster([kosong(), kosong()])).toThrow(/SKU Grosir/)
+  })
+})
 
 describe('parseIsi', () => {
   it('buang pemisah ribuan, koma jadi desimal', () => {
@@ -100,7 +120,8 @@ describe('parseMaster', () => {
   it('hanya baca dari index 2 -- dua baris pertama dibuang meski berisi produk valid', () => {
     const asli = [
       baris({ nama: 'Baris0', slots: [['B0-1', 'Pcs']] }),
-      baris({ nama: 'Baris1', slots: [['B1-1', 'Pcs']] }),
+      // baris 2 = judul; di sini juga berisi produk valid, tetap tidak boleh ikut
+      Object.assign(judul(), { 0: 'Bahan', 3: 'Baris1', 6: 'Pcs' }),
       baris({ nama: 'Baris2', slots: [['B2-1', 'Pcs']] }),
     ]
     const { products } = parseMaster(asli)
@@ -133,7 +154,7 @@ describe('parseMaster', () => {
     pendek[6] = 'Bal'
     pendek[28] = 'R-1'
     expect(pendek.length).toBeLessThan(32)
-    const { products } = parseMaster([kosong(), kosong(), pendek])
+    const { products } = parseMaster([kosong(), judul(), pendek])
     expect(products).toHaveLength(1)
     expect(products[0]).toMatchObject({
       sku: 'R-1', variant: 'Bal', category: 'Bahan', brand: 'X', product_name: 'Ringkas',

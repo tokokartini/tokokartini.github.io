@@ -1,0 +1,60 @@
+import { describe, it, expect } from 'vitest'
+import { unzipSync, strFromU8 } from 'fflate'
+import { cariBarangBaru, tabelImpor, csvResep, namaBerkas } from './barangBaru'
+import { xlsxTeks } from './xlsxTeks'
+
+// Baris Master: A kategori, B collections, C brand, D nama, F HPP grosir, G satuan grosir,
+// H/I, J/K, L/M isi+satuan, Q-T harga jual, AC-AF SKU.
+function baris({ kat = 'Bahan Kue', nama, F, G, L, M, J = '', K = '', Q = '', S = '', T = '', sku = '' }) {
+  const r = Array(32).fill('')
+  Object.assign(r, { 0: kat, 3: nama, 5: F, 6: G, 9: J, 10: K, 11: L, 12: M, 16: Q, 18: S, 19: T, 28: sku })
+  return r
+}
+const judul = [['judul'], Object.assign(Array(32).fill(''), { 28: 'SKU Grosir' })]
+
+describe('cariBarangBaru', () => {
+  const master = [
+    ...judul,
+    baris({ nama: 'Lama A', F: 1000, G: 'Pcs', L: 1, M: 'Pcs', Q: 1500, sku: 'BHK-0010-G' }),
+    baris({ nama: 'Lama B', F: 1000, G: 'Pcs', L: 1, M: 'Pcs', Q: 1500, sku: 'BHK-0012-G' }),
+    baris({ nama: 'Tepung Baru', F: 200000, G: 'Bal (10 Kg)', J: 10, K: 'Kg', L: 20, M: '500gr', Q: 220000, S: 22000, T: 11500 }),
+    baris({ nama: 'Gula Putih Rose Brand', F: 1, G: 'Pcs', L: 1, M: 'Pcs', Q: 2 }),
+    baris({ kat: 'Kategori Asing', nama: 'Barang Asing', F: 1, G: 'Pcs', L: 1, M: 'Pcs', Q: 2 }),
+    baris({ kat: '=== FNB ===', nama: 'pemisah' }),
+  ]
+
+  it('nomor lanjut dari SKU terbesar, kategori baru ditolak, daftar lewati dihormati', () => {
+    const h = cariBarangBaru(master)
+    expect(h.siap.map((x) => [x.baris, x.sku[0]])).toEqual([[5, 'BHK-0013-G']])
+    expect(h.gagal.map((x) => x.baris)).toEqual([7])
+    expect(h.dilewati.map((x) => x.nama)).toEqual(['Gula Putih Rose Brand'])
+  })
+
+  it('SKU dari tabel products (baris Master yang sudah dihapus) tidak dipakai ulang', () => {
+    const h = cariBarangBaru(master, ['BHK-0020-3'])
+    expect(h.siap[0].sku).toEqual(['BHK-0021-G', 'BHK-0021-1', 'BHK-0021-2', 'BHK-0021-3'])
+  })
+
+  it('file impor: STOK dulu baru varian, resep CSV ber-BOM + CRLF', () => {
+    const h = cariBarangBaru(master)
+    const { produk, resep } = tabelImpor(h.siap)
+    expect(produk.map((r) => r[0])).toEqual(['name', 'STOK Tepung Baru', 'Tepung Baru', 'Tepung Baru', 'Tepung Baru'])
+    expect(produk.slice(2).map((r) => r[5])).toEqual(['500gr', 'Kg', 'Bal (10 Kg)'])
+    const csv = csvResep(resep)
+    expect(csv.startsWith('﻿to_all_store_id,')).toBe(true)
+    expect(csv.split('\r\n')).toHaveLength(resep.length + 1)
+    expect(namaBerkas(h.siap, '2026-12-09').produk).toBe('Produk Tepung Baru 2026-12-09.xlsx')
+  })
+})
+
+describe('xlsxTeks', () => {
+  it('semua sel jadi teks (shared string bergaya @), urutan kolom benar', () => {
+    const z = unzipSync(xlsxTeks([['a', '', '0.00#1.5'], ['<b&>', 'x']]))
+    const sheet = strFromU8(z['xl/worksheets/sheet1.xml'])
+    const ss = strFromU8(z['xl/sharedStrings.xml'])
+    expect(sheet).toContain('<c r="C1" t="s" s="1"><v>1</v></c>')
+    expect(sheet).not.toContain('r="B1"')
+    expect(ss).toContain('&lt;b&amp;&gt;')
+    expect(strFromU8(z['xl/styles.xml'])).toContain('numFmtId="49"')
+  })
+})
