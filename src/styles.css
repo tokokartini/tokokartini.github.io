@@ -521,3 +521,5 @@ button.hapus:active:not(:disabled) { background: var(--error-bg); }
 .bb-nama { font-weight: 600; font-size: 0.92rem; }
 .bb-warn { color: var(--orange); font-size: 0.8rem; }
 .bb-unduh { display: grid; gap: 8px; }
+.bb-ulang { display: flex; gap: 8px; margin-bottom: 14px; }
+.bb-ulang input { flex: 1; min-width: 0; }

@@ -94,6 +94,39 @@ export function cariBarangBaru(rowsMentah, skuLain = [], lewati = LEWATI) {
   return { siap, gagal, dilewati }
 }
 
+// Unduh ulang file impor untuk barang yang SUDAH ber-SKU (setara `--baris` di .bat).
+// Tidak menulis apa pun ke Master. `kata` boleh nomor baris (pisah koma/spasi), awalan
+// SKU (LNL-0033 / LNL-0033-G), atau potongan nama. Maksimal 20 barang.
+export function cariUlang(rowsMentah, kata) {
+  const rows = normalkan(rowsMentah)
+  const q = s(kata)
+  if (!q) return { siap: [], gagal: [] }
+  const angka = /^[\d\s,]+$/.test(q) ? q.split(/[\s,]+/).filter(Boolean).map(Number) : null
+  const skuQ = /^[A-Za-z]{3}-\d{4}/.test(q) ? q.toUpperCase().slice(0, 8) : null
+  const cocok = []
+  rows.forEach((r, i) => {
+    if (i < 2 || !s(r[3]) || s(r[0]).startsWith('===')) return
+    const baris = i + 1
+    const ok = angka ? angka.includes(baris)
+      : skuQ ? s(r[28]).startsWith(skuQ)
+        : s(r[3]).toLowerCase().includes(q.toLowerCase())
+    if (ok) cocok.push(baris)
+  })
+  const siap = []
+  const gagal = []
+  for (const baris of cocok.slice(0, 20)) {
+    const r = [...rows[baris - 1]]
+    while (r.length < 32) r.push('')
+    const nama = s(r[3])
+    const m = /^([A-Z]{3}-\d{4})-G$/.exec(s(r[28]))
+    if (!m) { gagal.push({ baris, nama, alasan: 'belum punya SKU — pakai Refresh di atas untuk barang baru' }); continue }
+    const h = bentuk(r)
+    if (h.error) { gagal.push({ baris, nama, alasan: h.error }); continue }
+    siap.push({ baris, nama, kategori: s(r[0]), sku: ['G', '1', '2', '3'].map((x) => `${m[1]}-${x}`), h })
+  }
+  return { siap, gagal, lebih: Math.max(0, cocok.length - 20) }
+}
+
 // Ringkasan varian untuk layar: [{ nama, harga, sku }]
 export function ringkasVarian(h) {
   return h.varian.map((r) => ({ nama: r[5], harga: Number(r[17]), sku: r[12] }))

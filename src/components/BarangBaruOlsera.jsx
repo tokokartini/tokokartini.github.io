@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { cariBarangBaru, ringkasVarian, tabelImpor, csvOlsera, csvProdukOlsera, namaBerkas } from '../lib/barangBaru'
+import { cariBarangBaru, cariUlang, ringkasVarian, tabelImpor, csvOlsera, csvProdukOlsera, namaBerkas } from '../lib/barangBaru'
 
 // Kartu admin "Barang baru Olsera": pengganti Buat Impor Olsera.bat di laptop.
 // Barang baru = baris Master Pricelist New yang SKU -G (kolom AC) masih kosong.
@@ -39,6 +39,44 @@ export default function BarangBaruOlsera() {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
   const [berkas, setBerkas] = useState(null) // file impor batch terakhir
+  const [kataUlang, setKataUlang] = useState('')
+
+  function susunBerkas(barang) {
+    const { produk, resep } = tabelImpor(barang)
+    const nama = namaBerkas(barang, tanggalWib())
+    return {
+      produk: { isi: csvProdukOlsera(produk), nama: nama.produk },
+      resep: { isi: csvOlsera(resep), nama: nama.resep },
+      daftar: barang.map((x) => `${x.nama} (${x.sku[0]})`),
+    }
+  }
+
+  // Barang yang sudah ber-SKU: baca Master, susun file lagi, TIDAK menulis apa pun.
+  async function unduhUlang() {
+    setBusy('ulang')
+    setMsg('')
+    setBerkas(null)
+    try {
+      const { data, pesan } = await panggil({ action: 'baca' })
+      if (!data) { setMsg(`err:${pesan || 'Gagal membaca Master — coba lagi'}`); return }
+      const h = cariUlang(data.rows, kataUlang)
+      const catatan = [
+        ...h.gagal.map((x) => `${x.nama} (baris ${x.baris}): ${x.alasan}`),
+        ...(h.lebih ? [`${h.lebih} barang lain cocok tapi tidak diambil (maks 20) — ketik lebih spesifik`] : []),
+      ]
+      if (!h.siap.length) {
+        setMsg(`err:${catatan.join(' · ') || `Tidak ada barang ber-SKU yang cocok dengan "${kataUlang}"`}`)
+        return
+      }
+      setBerkas(susunBerkas(h.siap))
+      setMsg(`ok:File dibuat ulang untuk ${h.siap.length} barang (Master tidak diubah). Unduh dua file CSV di bawah.` +
+        (catatan.length ? ` Catatan: ${catatan.join(' · ')}` : ''))
+    } catch (e) {
+      setMsg(`err:${e.message || 'Gagal membuat file'}`)
+    } finally {
+      setBusy('')
+    }
+  }
 
   async function refresh() {
     setBusy('baca')
@@ -76,14 +114,7 @@ export default function BarangBaruOlsera() {
 
     // File disusun DULU (di HP/laptop), baru SKU ditulis -- supaya kalau penyusunan
     // gagal, Master belum tersentuh.
-    const tgl = tanggalWib()
-    const { produk, resep } = tabelImpor(barang)
-    const nama = namaBerkas(barang, tgl)
-    const fileBaru = {
-      produk: { isi: csvProdukOlsera(produk), nama: nama.produk },
-      resep: { isi: csvOlsera(resep), nama: nama.resep },
-      daftar: barang.map((x) => `${x.nama} (${x.sku[0]})`),
-    }
+    const fileBaru = susunBerkas(barang)
 
     setBusy('tulis')
     setMsg('')
@@ -115,9 +146,23 @@ export default function BarangBaruOlsera() {
         </button>
       </p>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Ketik barang baru di Master Pricelist New dengan kolom SKU (AC–AF) dikosongkan, lalu tekan
+        Ketik barang baru di Master Pricelist New dengan kolom SKU dikosongkan, lalu tekan
         Refresh. Barang yang siap dibuatkan SKU dan file impor Olsera muncul di sini.
       </p>
+
+      <div className="bb-ulang">
+        <input
+          type="text"
+          placeholder="Unduh ulang: nama / SKU / no. baris barang ber-SKU"
+          value={kataUlang}
+          disabled={!!busy}
+          onChange={(e) => setKataUlang(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && kataUlang.trim()) unduhUlang() }}
+        />
+        <button className="secondary" disabled={!!busy || !kataUlang.trim()} onClick={unduhUlang}>
+          {busy === 'ulang' ? 'Membuat…' : '📄 Buat CSV'}
+        </button>
+      </div>
 
       {msg && <p className={msg.startsWith('ok:') ? 'ok' : 'error'}>{msg.slice(msg.indexOf(':') + 1)}</p>}
 

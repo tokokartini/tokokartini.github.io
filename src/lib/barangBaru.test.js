@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { unzipSync, strFromU8 } from 'fflate'
-import { cariBarangBaru, tabelImpor, csvResep, csvOlsera, csvProdukOlsera, TEMPLATE_PRODUK_OLSERA, namaBerkas } from './barangBaru'
+import { cariBarangBaru, cariUlang, tabelImpor, csvResep, csvOlsera, csvProdukOlsera, TEMPLATE_PRODUK_OLSERA, namaBerkas } from './barangBaru'
 import { xlsxTeks } from './xlsxTeks'
 
 // Baris Master: A kategori, B collections, C brand, D nama, F HPP grosir, G satuan grosir,
@@ -63,6 +63,17 @@ describe('cariBarangBaru', () => {
     expect(sel[34]).toBe(produk[1][produk[0].indexOf('uom_name')])
     expect(sel[40]).toBe('0') // non_taxable
     expect(sel[43]).toBe('0') // non_service_charge
+  })
+
+  it('cariUlang: barang ber-SKU dibuat ulang lewat baris/SKU/nama, tanpa SKU ditolak', () => {
+    expect(cariUlang(master, '3').siap.map((x) => x.sku[0])).toEqual(['BHK-0010-G'])
+    expect(cariUlang(master, 'bhk-0012').siap.map((x) => x.nama)).toEqual(['Lama B'])
+    expect(cariUlang(master, 'lama').siap).toHaveLength(2)
+    const t = cariUlang(master, 'tepung baru')
+    expect(t.siap).toHaveLength(0)
+    expect(t.gagal[0].alasan).toMatch(/belum punya SKU/)
+    const { produk } = tabelImpor(cariUlang(master, '3').siap)
+    expect(produk.map((r) => r[0])).toEqual(['name', 'STOK Lama A', 'Lama A'])
   })
 
   it('CSV produk: semua baris selebar judul, nama berkoma dikutip', () => {
