@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { cariBarangBaru, ringkasVarian, tabelImpor, csvOlsera, namaBerkas } from '../lib/barangBaru'
+import { cariBarangBaru, ringkasVarian, tabelImpor, csvOlsera, csvProdukOlsera, namaBerkas } from '../lib/barangBaru'
 
 // Kartu admin "Barang baru Olsera": pengganti Buat Impor Olsera.bat di laptop.
 // Barang baru = baris Master Pricelist New yang SKU -G (kolom AC) masih kosong.
@@ -80,7 +80,7 @@ export default function BarangBaruOlsera() {
     const { produk, resep } = tabelImpor(barang)
     const nama = namaBerkas(barang, tgl)
     const fileBaru = {
-      produk: { isi: csvOlsera(produk), nama: nama.produk },
+      produk: { isi: csvProdukOlsera(produk), nama: nama.produk },
       resep: { isi: csvOlsera(resep), nama: nama.resep },
       daftar: barang.map((x) => `${x.nama} (${x.sku[0]})`),
     }

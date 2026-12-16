@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { unzipSync, strFromU8 } from 'fflate'
-import { cariBarangBaru, tabelImpor, csvResep, csvOlsera, namaBerkas } from './barangBaru'
+import { cariBarangBaru, tabelImpor, csvResep, csvOlsera, csvProdukOlsera, TEMPLATE_PRODUK_OLSERA, namaBerkas } from './barangBaru'
 import { xlsxTeks } from './xlsxTeks'
 
 // Baris Master: A kategori, B collections, C brand, D nama, F HPP grosir, G satuan grosir,
@@ -44,6 +44,25 @@ describe('cariBarangBaru', () => {
     expect(csv.startsWith('﻿to_all_store_id,')).toBe(true)
     expect(csv.split('\r\n')).toHaveLength(resep.length + 1)
     expect(namaBerkas(h.siap, '2026-12-09').produk).toBe('Produk Tepung Baru 2026-12-09.csv')
+  })
+
+  it('CSV produk = template resmi Olsera: 44 kolom, tanpa expired_date, semua dikutip, No->0', () => {
+    const h = cariBarangBaru(master)
+    const { produk } = tabelImpor(h.siap)
+    const csv = csvProdukOlsera(produk)
+    const baris = csv.trimEnd().split('\n')
+    expect(csv.charCodeAt(0)).toBe(34) // tanpa BOM, langsung tanda kutip
+    expect(csv).not.toContain('\r')
+    expect(baris[0]).toBe(TEMPLATE_PRODUK_OLSERA.map((k) => `"${k}"`).join(','))
+    expect(baris[0]).not.toContain('expired_date')
+    expect(baris).toHaveLength(produk.length)
+    // tiap baris 44 sel; rack (indeks 33) dan uom_name (34) di posisi template
+    const sel = baris[1].slice(1, -1).split('","')
+    expect(sel).toHaveLength(44)
+    expect(sel[0]).toBe('STOK Tepung Baru')
+    expect(sel[34]).toBe(produk[1][produk[0].indexOf('uom_name')])
+    expect(sel[40]).toBe('0') // non_taxable
+    expect(sel[43]).toBe('0') // non_service_charge
   })
 
   it('CSV produk: semua baris selebar judul, nama berkoma dikutip', () => {

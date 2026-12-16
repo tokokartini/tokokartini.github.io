@@ -122,6 +122,43 @@ export function csvOlsera(rows) {
 }
 export const csvResep = csvOlsera
 
+// Judul template impor produk RESMI Olsera (olsera_product_import_template.csv, diunduh
+// 16 Des 2026): 44 kolom -- TIDAK ada `expired_date` yang masih dibuat olseraFormat (45).
+// Kolom yang lebih itu menggeser rack/uom_* satu posisi, sebab impor ditolak.
+export const TEMPLATE_PRODUK_OLSERA = [
+  'name', 'alternative_name', 'classification_id', 'category', 'variant_column_labels',
+  'variant_names', 'alternative_variant_name', 'variant_view_order', 'collections', 'brand',
+  'condition_id', 'uom', 'sku', 'barcode', 'serial_nos', 'description', 'buy_price',
+  'sell_price', 'pos_sell_price', 'market_price', 'wholesale_group', 'wholesale_price',
+  'pos_sell_price_dynamic', 'track_inventory', 'stock_qty', 'low_stock_alert', 'is_out_stock',
+  'weight_kg', 'loyalty_points', 'comission', 'published', 'hidden_in_pos', 'qty_fast_moving',
+  'rack', 'uom_name', 'uom_converter', 'uom_buy_price', 'uom_sell_price', 'uom_sell_price_pos',
+  'is_always_available', 'non_taxable', 'customer_comission', 'is_customer_comission_percentage',
+  'non_service_charge',
+]
+const YA_TIDAK = new Set(['non_taxable', 'non_service_charge']) // template pakai 0/1, bukan No/Yes
+
+// CSV produk persis bentuk template resmi: kolom diurutkan ulang MENURUT NAMA judul
+// (kolom yang tak ada di template dibuang), SEMUA nilai dikutip, tanpa BOM, baris LF.
+export function csvProdukOlsera(produk) {
+  const [judul, ...isi] = produk
+  const pos = TEMPLATE_PRODUK_OLSERA.map((k) => {
+    const i = judul.indexOf(k)
+    if (i < 0) throw new Error(`Kolom "${k}" tidak ada di data produk`)
+    return i
+  })
+  const nilai = (r, i, k) => {
+    let v = r[i] === undefined || r[i] === null ? '' : String(r[i])
+    if (YA_TIDAK.has(k)) v = { no: '0', yes: '1' }[v.toLowerCase()] ?? v
+    return `"${v.replace(/"/g, '""')}"`
+  }
+  const baris = [
+    TEMPLATE_PRODUK_OLSERA.map((k) => `"${k}"`).join(','),
+    ...isi.map((r) => TEMPLATE_PRODUK_OLSERA.map((k, j) => nilai(r, pos[j], k)).join(',')),
+  ]
+  return baris.join('\n') + '\n'
+}
+
 export function namaBerkas(barang, tgl) {
   const bersih = (x) => x.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60)
   const label = barang.length === 1 ? bersih(barang[0].nama) : `${barang.length} barang`
