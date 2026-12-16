@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { cariBarangBaru, ringkasVarian, tabelImpor, csvResep, namaBerkas } from '../lib/barangBaru'
-import { xlsxTeks } from '../lib/xlsxTeks'
+import { cariBarangBaru, ringkasVarian, tabelImpor, csvOlsera, namaBerkas } from '../lib/barangBaru'
 
 // Kartu admin "Barang baru Olsera": pengganti Buat Impor Olsera.bat di laptop.
 // Barang baru = baris Master Pricelist New yang SKU -G (kolom AC) masih kosong.
@@ -81,8 +80,8 @@ export default function BarangBaruOlsera() {
     const { produk, resep } = tabelImpor(barang)
     const nama = namaBerkas(barang, tgl)
     const fileBaru = {
-      produk: { isi: xlsxTeks(produk), nama: nama.produk },
-      resep: { isi: csvResep(resep), nama: nama.resep },
+      produk: { isi: csvOlsera(produk), nama: nama.produk },
+      resep: { isi: csvOlsera(resep), nama: nama.resep },
       daftar: barang.map((x) => `${x.nama} (${x.sku[0]})`),
     }
 
@@ -128,10 +127,9 @@ export default function BarangBaruOlsera() {
           <div className="bb-unduh">
             <button
               className="secondary"
-              onClick={() => unduh(berkas.produk.isi, berkas.produk.nama,
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+              onClick={() => unduh(berkas.produk.isi, berkas.produk.nama, 'text/csv;charset=utf-8')}
             >
-              ⬇️ 1. File Produk (.xlsx)
+              ⬇️ 1. File Produk (.csv)
             </button>
             <button
               className="secondary"

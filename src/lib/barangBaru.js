@@ -110,17 +110,23 @@ export function tabelImpor(barang) {
   return { produk, resep }
 }
 
-// CSV bahan resep: UTF-8 BOM + CRLF + koma -- importer resep Olsera cuma terima CSV.
-export function csvResep(resep) {
+// CSV impor Olsera (produk DAN bahan resep): UTF-8 BOM + CRLF + koma. Tiap baris
+// dipenuhi sampai jumlah kolom judul -- baris pendek bikin kolom bergeser di importer.
+// Sejak 16 Des 2026 file produk juga CSV (xlsx dari web ditolak Olsera; xlsxTeks.js
+// tetap ada kalau perlu kembali ke xlsx).
+export function csvOlsera(rows) {
+  const nc = Math.max(...rows.map((r) => r.length))
   const q = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
-  return '﻿' + resep.map((r) => r.map((v) => q(String(v))).join(',')).join('\r\n') + '\r\n'
+  const sel = (v) => (v === undefined || v === null ? '' : String(v))
+  return '﻿' + rows.map((r) => Array.from({ length: nc }, (_, i) => q(sel(r[i]))).join(',')).join('\r\n') + '\r\n'
 }
+export const csvResep = csvOlsera
 
 export function namaBerkas(barang, tgl) {
   const bersih = (x) => x.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60)
   const label = barang.length === 1 ? bersih(barang[0].nama) : `${barang.length} barang`
   return {
-    produk: `Produk ${label} ${tgl}.xlsx`,
+    produk: `Produk ${label} ${tgl}.csv`,
     resep: `Bahan Resep ${label} ${tgl}.csv`,
   }
 }

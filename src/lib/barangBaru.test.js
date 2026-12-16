@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { unzipSync, strFromU8 } from 'fflate'
-import { cariBarangBaru, tabelImpor, csvResep, namaBerkas } from './barangBaru'
+import { cariBarangBaru, tabelImpor, csvResep, csvOlsera, namaBerkas } from './barangBaru'
 import { xlsxTeks } from './xlsxTeks'
 
 // Baris Master: A kategori, B collections, C brand, D nama, F HPP grosir, G satuan grosir,
@@ -43,7 +43,12 @@ describe('cariBarangBaru', () => {
     const csv = csvResep(resep)
     expect(csv.startsWith('﻿to_all_store_id,')).toBe(true)
     expect(csv.split('\r\n')).toHaveLength(resep.length + 1)
-    expect(namaBerkas(h.siap, '2026-12-09').produk).toBe('Produk Tepung Baru 2026-12-09.xlsx')
+    expect(namaBerkas(h.siap, '2026-12-09').produk).toBe('Produk Tepung Baru 2026-12-09.csv')
+  })
+
+  it('CSV produk: semua baris selebar judul, nama berkoma dikutip', () => {
+    const csv = csvOlsera([['a', 'b', 'c'], ['Mika 1,5 L', '"x"'], ['z']])
+    expect(csv).toBe('﻿a,b,c\r\n"Mika 1,5 L","""x""",\r\nz,,\r\n')
   })
 })
 
