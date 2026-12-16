@@ -15,6 +15,7 @@ import {
   simpanSesiLokal,
 } from './lib/sesiLokal'
 import { bacaOutbox, gagalJaringan } from './lib/outbox'
+import { useTema } from './lib/tema'
 
 // Seberapa sering mencoba menghidupkan lagi sesi asli saat sedang jalan dari cache.
 // Event `online` menangkap kebanyakan kasus; selang ini jaring pengaman untuk sinyal
@@ -39,6 +40,7 @@ export default function App() {
   // null kalau petugas masih di menu. Sengaja terpisah dari `rack` supaya alur SO
   // tidak berubah sedikit pun.
   const [modeKey, setModeKey] = useState(null)
+  const [tema, gantiTema] = useTema()
 
   useEffect(() => {
     let hidup = true
@@ -156,6 +158,14 @@ export default function App() {
               <div className="brand-sub">{subtitle}</div>
             </div>
           </div>
+          <button
+            className="icon-btn"
+            aria-label={tema === 'malam' ? 'Ganti ke mode siang' : 'Ganti ke mode malam'}
+            title={tema === 'malam' ? 'Mode siang' : 'Mode malam'}
+            onClick={gantiTema}
+          >
+            {tema === 'malam' ? '☀️' : '🌙'}
+          </button>
           {session && (
             <button className="icon-btn" aria-label="Keluar" title="Keluar" onClick={keluar}>
               {/* SVG, bukan karakter ⏻ (U+23FB): simbol itu bukan emoji, jadi cuma ada
@@ -182,7 +192,7 @@ export default function App() {
         {session && isAdmin && (
           tanpaSinyal
             ? <ButuhSinyal judul="Dashboard admin butuh sinyal" />
-            : <Admin username={username} onKeluar={keluar} />
+            : <Admin username={username} onKeluar={keluar} tema={tema} onGantiTema={gantiTema} />
         )}
         {session && !isAdmin && !rack && !modeKey && (
           <Home username={username} onStart={setRack} onKeluar={setModeKey} />

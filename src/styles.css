@@ -30,24 +30,55 @@
   --bar-h: env(safe-area-inset-bottom, 0px);
 }
 
+/* Mode malam (16 Des 2026): dipilih lewat tombol ☀️/🌙 (data-tema di <html>, lib/tema.js)
+   ATAU ikut setelan HP selama belum pernah memilih. Blok warnanya sengaja ditulis dua
+   kali karena CSS tidak bisa menggabung selektor biasa dengan @media. UBAH KEDUANYA.
+   Hijau toko (app bar, menu samping, tombol utama) memakai warna tetap, bukan token
+   ini, jadi sama persis di siang maupun malam. */
+:root[data-tema="siang"] { color-scheme: light; }
+:root[data-tema="malam"] {
+  color-scheme: dark;
+  --green: #22c55e;
+  --green-600: #16a34a;
+  --green-100: #14311f;
+  --orange: #fb923c;
+  --orange-100: #3a2411;
+
+  --bg: #0f0f0f;
+  --bg-2: #1a1a1a;
+  --card: #181818;
+  --text: #f5f5f4;
+  --muted: #a3a3a3;
+  --border: #2e2e2e;
+  --ring: rgb(34 197 94 / 0.25);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-md: 0 4px 14px rgb(0 0 0 / 0.55);
+  --shadow-lg: 0 -8px 32px rgb(0 0 0 / 0.65);
+
+  --error: #f87171;
+  --error-bg: #2a1616;
+  --ok: #4ade80;
+  --ok-bg: #14261a;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="siang"]) {
+    color-scheme: dark;
     --green: #22c55e;
     --green-600: #16a34a;
     --green-100: #14311f;
     --orange: #fb923c;
     --orange-100: #3a2411;
 
-    --bg: #14120f;
-    --bg-2: #1c1917;
-    --card: #221f1c;
+    --bg: #0f0f0f;
+    --bg-2: #1a1a1a;
+    --card: #181818;
     --text: #f5f5f4;
-    --muted: #a8a29e;
-    --border: #35302c;
+    --muted: #a3a3a3;
+    --border: #2e2e2e;
     --ring: rgb(34 197 94 / 0.25);
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 4px 14px rgb(0 0 0 / 0.45);
-    --shadow-lg: 0 -8px 32px rgb(0 0 0 / 0.55);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-md: 0 4px 14px rgb(0 0 0 / 0.55);
+    --shadow-lg: 0 -8px 32px rgb(0 0 0 / 0.65);
 
     --error: #f87171;
     --error-bg: #2a1616;
@@ -222,12 +253,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 button.primary {
   width: 100%;
-  background: linear-gradient(135deg, var(--green) 0%, var(--green-600) 100%);
+  /* Hijau toko TETAP di siang & malam (permintaan Sopian) -- warna tetap, bukan token. */
+  background: linear-gradient(135deg, #14532d 0%, #1a6b3c 100%);
   color: #fff;
   box-shadow: var(--shadow-sm);
-}
-@media (prefers-color-scheme: dark) {
-  button.primary { color: #04140a; }
 }
 button.secondary {
   background: var(--bg-2);
@@ -626,9 +655,21 @@ button.link { font-size: 0.8rem; font-weight: 600; }
 .badge.blue { background: #dbeafe; color: #1d4ed8; }
 .badge.red { background: var(--error-bg); color: var(--error); }
 .badge.gray { background: var(--bg-2); color: var(--muted); }
+:root[data-tema="malam"] .badge.blue { background: #172554; color: #93c5fd; }
 @media (prefers-color-scheme: dark) {
-  .badge.blue { background: #172554; color: #93c5fd; }
+  :root:not([data-tema="siang"]) .badge.blue { background: #172554; color: #93c5fd; }
 }
+
+/* Tombol ☀️/🌙: di app bar (HP + karyawan) dan di menu samping admin (PC). */
+.adm-tema {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; margin: 0 0 8px; border-radius: 10px;
+  background: rgb(255 255 255 / 0.1); color: #fff;
+  text-align: left; font-size: 0.88rem;
+}
+.adm-tema small { margin-left: auto; opacity: 0.7; font-weight: 500; }
+.adm-tema + .adm-out { margin-top: 0; }
+.adm-side .adm-tema { margin-top: auto; }
 
 .adm-who {
   display: flex; align-items: center; gap: 8px; min-width: 0;

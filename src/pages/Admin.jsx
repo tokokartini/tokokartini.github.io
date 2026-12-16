@@ -183,7 +183,7 @@ function Grafik({ hari, format = angka }) {
   )
 }
 
-export default function Admin({ onKeluar }) {
+export default function Admin({ onKeluar, tema, onGantiTema }) {
   const [hal, setHalRaw] = useState(() => {
     // ?hal=so membuka halaman tertentu langsung (tautan/bookmark); else halaman terakhir.
     const h = new URLSearchParams(window.location.search).get('hal') || localStorage.getItem(KUNCI_HAL)
@@ -1023,6 +1023,13 @@ export default function Admin({ onKeluar }) {
             </button>
           ))}
         </nav>
+        {onGantiTema && (
+          <button className="adm-tema" onClick={onGantiTema}>
+            <span aria-hidden="true">{tema === 'malam' ? '☀️' : '🌙'}</span>
+            {tema === 'malam' ? 'Mode siang' : 'Mode malam'}
+            <small>{tema === 'malam' ? 'putih' : 'hitam'}</small>
+          </button>
+        )}
         {onKeluar && (
           <button className="adm-out" onClick={onKeluar}>
             <span aria-hidden="true">🚪</span> Keluar <small>admin</small>
