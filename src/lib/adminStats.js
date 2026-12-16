@@ -72,3 +72,45 @@ export function mutasiRingkas(moves, now = new Date()) {
 export function latestMoves(moves, n = 15) {
   return [...moves].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, n)
 }
+
+// --- Dashboard (tampilan PC/HP, Des 2026) ------------------------------------
+
+// Jumlah baris per hari WIB untuk `hari` hari terakhir (lama -> baru), termasuk
+// hari yang nol supaya grafiknya tidak bolong. `pilih` menyaring baris yang dihitung.
+export function perHari(rows, hari = 7, pilih = () => true, now = new Date(), waktu = (r) => r.created_at) {
+  const hasil = []
+  for (let i = hari - 1; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * 86400e3)
+    hasil.push({ tanggal: wibDate(d), n: 0 })
+  }
+  const idx = new Map(hasil.map((h, i) => [h.tanggal, i]))
+  for (const r of rows) {
+    if (!pilih(r)) continue
+    const i = idx.get(wibDate(waktu(r)))
+    if (i !== undefined) hasil[i].n++
+  }
+  return hasil
+}
+
+// Produk yang paling sering diisi ulang ke display: [{ produk, kali, qty }].
+export function seringDiisi(moves, n = 5) {
+  const by = new Map()
+  for (const m of moves) {
+    if (m.jenis !== 'Isi Ulang') continue
+    const r = by.get(m.product_name) || { produk: m.product_name, kali: 0, qty: 0 }
+    r.kali++
+    r.qty += Number(m.qty_total) || 0
+    by.set(m.product_name, r)
+  }
+  return [...by.values()].sort((a, b) => b.kali - a.kali || b.qty - a.qty).slice(0, n)
+}
+
+// Cari di entri SO: semua kata harus ada di produk/rak/staff (urutan bebas).
+export function saringEntri(entries, kata) {
+  const q = String(kata || '').toLowerCase().split(/\s+/).filter(Boolean)
+  if (!q.length) return entries
+  return entries.filter((e) => {
+    const t = `${e.product_name} ${e.rack} ${e.username}`.toLowerCase()
+    return q.every((w) => t.includes(w))
+  })
+}

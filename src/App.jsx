@@ -140,9 +140,14 @@ export default function App() {
           ? `${username} · ${rack}`
           : `Halo, ${username}! Semangat ya 🔥`
 
+  // Dashboard admin punya kerangka sendiri (menu samping di PC, tab bawah di HP), jadi
+  // tidak dibungkus kolom 600px. Di PC app bar disembunyikan lewat CSS: judul + Keluar
+  // sudah ada di menu samping.
+  const modeAdmin = !!session && isAdmin && !tanpaSinyal
+
   return (
     <>
-      <header className="appbar">
+      <header className={`appbar${modeAdmin ? ' appbar-admin' : ''}`}>
         <div className="appbar-in">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true">📦</span>
@@ -172,12 +177,12 @@ export default function App() {
         )}
       </header>
 
-      <main className={`page${session && !isAdmin && (rack || modeKey) ? ' has-actionbar' : ''}`}>
+      <main className={modeAdmin ? 'admin-layout' : `page${session && !isAdmin && (rack || modeKey) ? ' has-actionbar' : ''}`}>
         {!session && <Login />}
         {session && isAdmin && (
           tanpaSinyal
             ? <ButuhSinyal judul="Dashboard admin butuh sinyal" />
-            : <Admin username={username} />
+            : <Admin username={username} onKeluar={keluar} />
         )}
         {session && !isAdmin && !rack && !modeKey && (
           <Home username={username} onStart={setRack} onKeluar={setModeKey} />

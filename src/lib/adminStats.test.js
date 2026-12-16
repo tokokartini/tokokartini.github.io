@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   rackProgress, staffActivity, latestEntries, mutasiRingkas, latestMoves, JENIS_URUT,
+  perHari, seringDiisi, saringEntri,
 } from './adminStats'
 
 // created_at UTC; 2026-07-28T18:00Z = 2026-07-29 01:00 WIB
@@ -112,5 +113,32 @@ describe('mutasiRingkas', () => {
 
   it('latestMoves urut terbaru dulu dan dipotong', () => {
     expect(latestMoves(MOVES, 2).map((m) => m.jenis)).toEqual(['Isi Ulang', 'Datang'])
+  })
+})
+
+describe('dashboard', () => {
+  const now = new Date('2026-12-16T05:00:00Z') // 16 Des 12.00 WIB
+  const mv = [
+    { jenis: 'Isi Ulang', product_name: 'Cup A', qty_total: 10, created_at: '2026-12-16T01:00:00Z' },
+    { jenis: 'Isi Ulang', product_name: 'Cup A', qty_total: 5, created_at: '2026-12-15T18:30:00Z' }, // 16 Des 01.30 WIB
+    { jenis: 'Isi Ulang', product_name: 'Kresek', qty_total: 50, created_at: '2026-12-14T03:00:00Z' },
+    { jenis: 'Datang', product_name: 'Cup A', qty_total: 99, created_at: '2026-12-10T03:00:00Z' },
+    { jenis: 'Isi Ulang', product_name: 'Lama', qty_total: 1, created_at: '2026-12-01T03:00:00Z' },
+  ]
+  it('perHari: 7 hari WIB, hari kosong tetap ada, filter jalan', () => {
+    const h = perHari(mv, 7, (m) => m.jenis === 'Isi Ulang', now)
+    expect(h.map((x) => x.tanggal)).toEqual(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'])
+    expect(h.map((x) => x.n)).toEqual([0, 0, 0, 0, 1, 0, 2])
+  })
+  it('seringDiisi: cuma Isi Ulang, urut kali lalu qty', () => {
+    expect(seringDiisi(mv)).toEqual([
+      { produk: 'Cup A', kali: 2, qty: 15 }, { produk: 'Kresek', kali: 1, qty: 50 }, { produk: 'Lama', kali: 1, qty: 1 },
+    ])
+  })
+  it('saringEntri: semua kata, urutan bebas, kosong = semua', () => {
+    const e = [{ product_name: 'Thinwall DM 200RB', rack: 'Gudang Packaging', username: 'naruto' }, { product_name: 'Cup', rack: 'Area Display', username: 'rian' }]
+    expect(saringEntri(e, 'naruto thinwall')).toHaveLength(1)
+    expect(saringEntri(e, 'display')).toEqual([e[1]])
+    expect(saringEntri(e, '  ')).toHaveLength(2)
   })
 })

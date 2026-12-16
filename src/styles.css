@@ -523,3 +523,268 @@ button.hapus:active:not(:disabled) { background: var(--error-bg); }
 .bb-unduh { display: grid; gap: 8px; }
 .bb-ulang { display: flex; gap: 8px; margin-bottom: 14px; }
 .bb-ulang input { flex: 1; min-width: 0; }
+
+/* ── Dashboard admin: tampilan HP + PC (16 Des 2026) ─────────────────────────
+   HP (bawaan): app bar biasa di atas, tab bar menempel di bawah, satu kolom.
+   PC (>= 900px): app bar disembunyikan, menu hijau di kiri, kartu jadi grid.
+   Halaman Ringkasan/SO/Mutasi di PC dipaskan setinggi layar; isi panjang
+   di-scroll DI DALAM kartunya, bukan halamannya. */
+.admin-layout { padding: 12px 12px calc(86px + var(--bar-h)); }
+.adm-side { display: none; }
+
+.adm-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  padding: 6px 4px calc(8px + var(--bar-h));
+}
+.adm-tabs button {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: none; color: var(--muted);
+  padding: 4px 0; border-radius: 12px;
+  font-size: 0.68rem; font-weight: 600;
+}
+.adm-tabs .ic { font-size: 1.25rem; line-height: 1.3; padding: 1px 14px; border-radius: 999px; }
+.adm-tabs button.on { color: var(--green); font-weight: 800; }
+.adm-tabs button.on .ic { background: var(--green-100); }
+.adm-tabs .dot {
+  position: absolute; top: 0; left: calc(50% + 8px);
+  min-width: 17px; padding: 0 5px;
+  background: var(--orange); color: #fff;
+  border-radius: 999px; font-size: 0.62rem; font-weight: 800; line-height: 17px;
+}
+
+.adm-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
+.adm-top h2 { margin: 0; font-size: 1.1rem; }
+.adm-top .kanan { margin-left: auto; }
+button.kecil { padding: 6px 11px; font-size: 0.8rem; border-radius: var(--r-sm); }
+button.link { font-size: 0.8rem; font-weight: 600; }
+
+.adm-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.adm-kpi {
+  position: relative; min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+.adm-kpi .ic { position: absolute; right: 10px; top: 9px; font-size: 1rem; }
+.adm-kpi .l { font-size: 0.72rem; color: var(--muted); padding-right: 24px; }
+.adm-kpi .n {
+  font-size: 1.4rem; font-weight: 800; line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.adm-kpi .s {
+  font-size: 0.7rem; color: var(--muted); line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.adm-kpi.warn .n { color: var(--orange); }
+.adm-kpi.ok .n { color: var(--ok); }
+
+.adm-grid { display: flex; flex-direction: column; gap: 10px; }
+.adm-grid > .card, .adm-tumpuk > .card { margin: 0; padding: 14px 16px; }
+/* Kartu lama (Barang baru Olsera) ikut gaya judul dashboard. */
+.adm-grid > .card > .section-title {
+  text-transform: none; letter-spacing: 0;
+  font-size: 0.86rem; color: var(--text);
+  border-bottom: 0; padding-bottom: 0; margin-bottom: 8px;
+}
+.adm-grid > .card > .section-title button.secondary { padding: 6px 11px; font-size: 0.8rem; }
+.adm-tumpuk { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.adm-card {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.adm-h { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.86rem; font-weight: 700; }
+.adm-h .r { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.adm-h .r button.link { padding: 0; }
+.adm-scroll { max-height: 440px; overflow: auto; }
+.adm-lagi { margin-top: 6px; padding: 4px 0; }
+.oranye { color: var(--orange); }
+
+.adm-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.adm-table th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--card);
+  text-align: left; font-size: 0.66rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  padding: 6px; border-bottom: 1px solid var(--border);
+}
+.adm-table td { padding: 7px 6px; border-bottom: 1px solid var(--bg-2); vertical-align: top; }
+.adm-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.badge.mini { font-size: 0.6rem; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.badge.blue { background: #dbeafe; color: #1d4ed8; }
+.badge.red { background: var(--error-bg); color: var(--error); }
+.badge.gray { background: var(--bg-2); color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  .badge.blue { background: #172554; color: #93c5fd; }
+}
+
+.adm-who {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 7px 0; border-bottom: 1px solid var(--bg-2);
+  font-size: 0.86rem;
+}
+.adm-who:last-child { border-bottom: 0; }
+.adm-who .av {
+  width: 28px; height: 28px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 999px; background: var(--green-100); color: var(--green);
+  font-size: 0.75rem; font-weight: 800;
+}
+.adm-who .nm { font-weight: 600; flex: none; }
+.adm-who .potong { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-who .v {
+  margin-left: auto; min-width: 0;
+  color: var(--muted); font-size: 0.72rem; text-align: right;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.adm-who .badge, .adm-h .badge, .adm-table .badge { white-space: nowrap; }
+.adm-card .rack-stat { padding: 8px 0; }
+.adm-card .rack-stat .bar { margin: 6px 0 4px; }
+.adm-who.akun { flex-wrap: wrap; }
+.adm-who.akun .akun-aksi { margin-left: auto; }
+.blok { display: block; font-weight: 400; }
+
+.adm-alert {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px; margin-bottom: 6px;
+  border-radius: var(--r-sm); background: var(--bg-2);
+}
+.adm-alert:last-child { margin-bottom: 0; }
+.adm-alert.buruk { background: var(--error-bg); }
+.adm-alert .ic { font-size: 1.05rem; flex: none; }
+.adm-alert .tx { flex: 1; min-width: 0; }
+.adm-alert b { display: block; font-size: 0.84rem; }
+.adm-alert small {
+  display: block; font-size: 0.72rem; color: var(--muted); line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.adm-alert[title] { cursor: help; }
+
+.adm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip {
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--bg-2); border: 1px solid var(--border); color: var(--text);
+  font-size: 0.78rem; font-weight: 600;
+}
+.chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+
+.adm-grafik { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
+.adm-grafik .kol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.adm-grafik .b { width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--green-100); }
+.adm-grafik .b.akhir { background: var(--green-600); }
+.adm-grafik .v { font-size: 0.6rem; color: var(--muted); white-space: nowrap; margin-bottom: 2px; }
+.adm-grafik .t { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+
+label.adm-drop {
+  display: block; cursor: pointer;
+  padding: 22px; margin: 0;
+  text-align: center; font-size: 0.92rem; font-weight: 600; color: var(--text);
+  background: var(--bg-2);
+  border: 2px dashed var(--border); border-radius: var(--r);
+}
+.adm-cari { margin-bottom: 10px; }
+.adm-cari input { padding-top: 10px; padding-bottom: 10px; }
+
+.sm-show-inline { display: none; }
+@media (max-width: 899px) {
+  .sm-hide, .pc-only { display: none; }
+  .sm-show-inline { display: inline-block; padding: 0; }
+  /* Di HP halaman yang scroll, bukan kotaknya -- kecuali tabel panjang. */
+  .adm-scroll { max-height: none; }
+  .c-penuh .adm-scroll { max-height: 65vh; }
+  /* Ringkasan di HP dibuat pendek: sisanya lewat "lihat semua". */
+  .hal-ring .c-staff .adm-who:nth-child(n+5),
+  .hal-ring .c-lebar tbody tr:nth-child(n+7) { display: none; }
+}
+@media (min-width: 900px) {
+  .sm-show { display: none; }
+  .appbar-admin { display: none; }
+  .admin-layout { padding: 0; }
+  .adm { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100dvh; }
+  .adm-tabs { display: none; }
+
+  .adm-side {
+    position: sticky; top: 0; height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: 18px 12px;
+    background: linear-gradient(180deg, #14532d 0%, #1a6b3c 100%);
+    color: #e7f5ec;
+  }
+  .adm-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 8px 16px; margin-bottom: 12px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+  }
+  .adm-brand .logo {
+    width: 38px; height: 38px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 12px; background: rgb(255 255 255 / 0.16); font-size: 1.15rem;
+  }
+  .adm-brand b { display: block; font-size: 0.98rem; color: #fff; }
+  .adm-brand small { font-size: 0.75rem; opacity: 0.75; }
+  .adm-nav { display: flex; flex-direction: column; gap: 2px; }
+  .adm-nav button {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    background: none; color: inherit;
+    text-align: left; font-size: 0.92rem; font-weight: 500;
+  }
+  .adm-nav button:hover { background: rgb(255 255 255 / 0.08); }
+  .adm-nav button.on { background: #fff; color: #14532d; font-weight: 700; }
+  .adm-nav .cnt {
+    margin-left: auto; padding: 1px 8px; border-radius: 999px;
+    background: var(--orange); color: #fff; font-size: 0.7rem; font-weight: 800;
+  }
+  .adm-out {
+    margin-top: auto;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-radius: 10px;
+    background: rgb(255 255 255 / 0.1); color: #fff;
+    text-align: left; font-size: 0.88rem;
+  }
+  .adm-out small { margin-left: auto; opacity: 0.7; font-weight: 500; }
+
+  .adm-main { padding: 20px 24px 24px; min-width: 0; }
+  .adm-top { margin-bottom: 16px; }
+  .adm-top h2 { font-size: 1.35rem; }
+
+  .adm-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .adm-kpi { padding: 14px 16px; }
+  .adm-kpi .ic { font-size: 1.3rem; right: 14px; top: 12px; }
+  .adm-kpi .l { font-size: 0.8rem; }
+  .adm-kpi .n { font-size: 1.85rem; }
+  .adm-kpi .s { font-size: 0.76rem; }
+
+  .adm-grid { display: grid; gap: 14px; }
+  .adm-tumpuk { gap: 14px; }
+  .adm-card { padding: 14px 16px; }
+  .adm-scroll { max-height: 520px; }
+  .g-ring { grid-template-columns: 1.2fr 1fr 1fr; }
+  .g-ring .c-lebar { grid-column: span 2; }
+  .g-dua, .g-mut { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .c-penuh { grid-column: 1 / -1; }
+  .g-produk { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  .g-akun { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+}
+/* Pas satu layar: cuma di layar yang cukup tinggi; layar pendek tetap scroll biasa. */
+@media (min-width: 900px) and (min-height: 680px) {
+  .hal-ring .adm-grid, .hal-so .adm-grid, .hal-mut .adm-grid { height: calc(100dvh - 222px); min-height: 380px; }
+  .hal-ring .adm-grid { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .hal-so .adm-grid { grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  .hal-mut .adm-grid { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .hal-ring .adm-card, .hal-so .adm-card, .hal-mut .adm-card { display: flex; flex-direction: column; min-height: 0; }
+  .hal-ring .adm-scroll, .hal-so .adm-scroll, .hal-mut .adm-scroll { flex: 1; min-height: 0; max-height: none; }
+  .hal-mut .adm-grafik { flex: 1; height: auto; min-height: 0; }
+}
