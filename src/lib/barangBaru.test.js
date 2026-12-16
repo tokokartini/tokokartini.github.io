@@ -52,9 +52,25 @@ describe('xlsxTeks', () => {
     const z = unzipSync(xlsxTeks([['a', '', '0.00#1.5'], ['<b&>', 'x']]))
     const sheet = strFromU8(z['xl/worksheets/sheet1.xml'])
     const ss = strFromU8(z['xl/sharedStrings.xml'])
-    expect(sheet).toContain('<c r="C1" t="s" s="1"><v>1</v></c>')
-    expect(sheet).not.toContain('r="B1"')
+    expect(sheet).toContain('<c r="C1" s="1" t="s"><v>2</v></c>')
     expect(ss).toContain('&lt;b&amp;&gt;')
     expect(strFromU8(z['xl/styles.xml'])).toContain('numFmtId="49"')
+  })
+
+  it('meniru Excel: semua kolom ditulis tiap baris (kosong = <t/>), part lengkap', () => {
+    const z = unzipSync(xlsxTeks([['a', '', 'c'], ['x']]))
+    const sheet = strFromU8(z['xl/worksheets/sheet1.xml'])
+    const ss = strFromU8(z['xl/sharedStrings.xml'])
+    // baris pendek tetap diisi sampai kolom terakhir judul
+    expect(sheet).toContain('<c r="B1" s="1" t="s"><v>1</v></c>')
+    expect(sheet).toContain('<c r="B2" s="1" t="s"><v>1</v></c><c r="C2" s="1" t="s"><v>1</v></c>')
+    expect(sheet).toContain('<row r="2" spans="1:3">')
+    expect(ss).toContain('<si><t/></si>')
+    expect(ss).toContain('count="6" uniqueCount="4"')
+    expect(Object.keys(z)).toEqual([
+      '[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels',
+      'xl/worksheets/sheet1.xml', 'xl/theme/theme1.xml', 'xl/styles.xml', 'xl/sharedStrings.xml',
+      'docProps/core.xml', 'docProps/app.xml',
+    ])
   })
 })
